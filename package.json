@@ -1,0 +1,27 @@
+{
+  "name": "antigravity-static-wallpaper",
+  "version": "2.0.0",
+  "description": "MomoTalk-styled static image & <=3-minute video wallpaper studio for Google Antigravity 2.x — zero blur tax, zero background daemons, built-in Blue Archive presets.",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "wallpaper",
+    "theme",
+    "blue-archive",
+    "momotalk",
+    "electron"
+  ],
+  "bin": {
+    "agy-wallpaper": "./src/cli.js"
+  },
+  "scripts": {
+    "install-theme": "node src/cli.js install",
+    "uninstall-theme": "node src/cli.js uninstall",
+    "status": "node src/cli.js status",
+    "verify": "node src/cli.js verify",
+    "test": "node --test tests/run-tests.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

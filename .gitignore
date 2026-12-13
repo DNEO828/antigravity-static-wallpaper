@@ -1,0 +1,15 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Optional Blue Archive Live Video pack (distributed via GitHub Releases: ba-video-pack.zip)
+assets/presets/*.mp4
+assets/presets/*.webm
+assets/presets/*.mov
+assets/presets/*.mkv
+assets/presets/*.m4v
+
+# Local release packaging & temporary backups
+release-dist/
+backups/
