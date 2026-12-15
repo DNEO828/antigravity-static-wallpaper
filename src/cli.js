@@ -172,13 +172,39 @@ function detectAntigravityExe(asarPath) {
     return fs.existsSync(linuxBin) ? linuxBin : null;
 }
 
-function getWindowsAutoRepatchPaths() {
+function resolveWindowsKnownFolders() {
     const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
     const userProfile = process.env.USERPROFILE || os.homedir();
+    const oneDrive = process.env.OneDrive || process.env.OneDriveConsumer || '';
+    let desktopDir = oneDrive && fs.existsSync(path.join(oneDrive, 'Desktop'))
+        ? path.join(oneDrive, 'Desktop')
+        : path.join(userProfile, 'Desktop');
+    let programsDir = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    let startupDir = path.join(programsDir, 'Startup');
+
+    if (process.platform === 'win32') {
+        const res = spawnSync('powershell.exe', [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            "Write-Output ([Environment]::GetFolderPath('Desktop')); Write-Output ([Environment]::GetFolderPath('Programs')); Write-Output ([Environment]::GetFolderPath('Startup'))"
+        ], { encoding: 'utf8', windowsHide: true });
+        if (res.status === 0 && res.stdout) {
+            const lines = res.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            if (lines[0]) desktopDir = lines[0];
+            if (lines[1]) programsDir = lines[1];
+            if (lines[2]) startupDir = lines[2];
+        }
+    }
+    return { desktopDir, programsDir, startupDir };
+}
+
+function getWindowsAutoRepatchPaths() {
+    const { desktopDir, programsDir, startupDir } = resolveWindowsKnownFolders();
     return {
-        desktopShortcut: path.join(userProfile, 'Desktop', SHORTCUT_NAME),
-        startMenuShortcut: path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', SHORTCUT_NAME),
-        startupShortcut: path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', STARTUP_SHORTCUT_NAME)
+        desktopShortcut: path.join(desktopDir, SHORTCUT_NAME),
+        startMenuShortcut: path.join(programsDir, SHORTCUT_NAME),
+        startupShortcut: path.join(startupDir, STARTUP_SHORTCUT_NAME)
     };
 }
 
@@ -770,6 +796,7 @@ module.exports = {
     writeThemeFiles,
     syncEngineFiles,
     copyMediaIntoThemeDir,
+    getWindowsAutoRepatchPaths,
     runRepatch,
     runCli
 };

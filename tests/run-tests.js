@@ -23,7 +23,7 @@ const {
     pruneOrphanMedia,
     MAX_VIDEO_DURATION_SEC
 } = require('../src/css-builder');
-const { runCli, syncEngineFiles, runRepatch } = require('../src/cli');
+const { runCli, syncEngineFiles, runRepatch, getWindowsAutoRepatchPaths } = require('../src/cli');
 
 function sha256(buf) {
     return crypto.createHash('sha256').update(buf).digest('hex');
@@ -573,6 +573,9 @@ test('Self-contained engine repatch survives Antigravity app.asar updates while 
         if (process.platform === 'win32') {
             assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'launch-antigravity.vbs')), true);
             assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'repatch-silent.vbs')), true);
+            const winPaths = getWindowsAutoRepatchPaths();
+            assert.equal(fs.existsSync(path.dirname(winPaths.desktopShortcut)), true, `Resolved Desktop folder must exist: ${winPaths.desktopShortcut}`);
+            assert.equal(fs.existsSync(path.dirname(winPaths.startupShortcut)), true, `Resolved Startup folder must exist: ${winPaths.startupShortcut}`);
         }
 
         // Simulate Antigravity auto-update replacing app.asar and clearing .stock backup
