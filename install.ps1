@@ -1,10 +1,10 @@
 param(
     [string]$Target = "",
     [switch]$KillRunning,
-    [double]$Dim = 0.52,
-    [double]$SidebarOpacity = 0.48,
-    [double]$SurfaceOpacity = 0.72,
-    [string]$Fit = "cover",
+    [double]$Dim,
+    [double]$SidebarOpacity,
+    [double]$SurfaceOpacity,
+    [string]$Fit = "",
     [string]$AsarPath = ""
 )
 
@@ -17,7 +17,10 @@ if ($KillRunning) {
 
 $cliArgs = @("$PSScriptRoot\src\cli.js", "install")
 if ($Target -ne "") { $cliArgs += $Target }
-$cliArgs += @("--dim", "$Dim", "--sidebar-opacity", "$SidebarOpacity", "--surface-opacity", "$SurfaceOpacity", "--fit", $Fit)
+if ($PSBoundParameters.ContainsKey("Dim")) { $cliArgs += @("--dim", "$Dim") }
+if ($PSBoundParameters.ContainsKey("SidebarOpacity")) { $cliArgs += @("--sidebar-opacity", "$SidebarOpacity") }
+if ($PSBoundParameters.ContainsKey("SurfaceOpacity")) { $cliArgs += @("--surface-opacity", "$SurfaceOpacity") }
+if ($Fit -ne "") { $cliArgs += @("--fit", $Fit) }
 if ($AsarPath -ne "") { $cliArgs += @("--asar", $AsarPath) }
 
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue

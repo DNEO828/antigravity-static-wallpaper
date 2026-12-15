@@ -23,7 +23,7 @@ const {
     pruneOrphanMedia,
     MAX_VIDEO_DURATION_SEC
 } = require('../src/css-builder');
-const { runCli, syncEngineFiles } = require('../src/cli');
+const { runCli, syncEngineFiles, runRepatch } = require('../src/cli');
 
 function sha256(buf) {
     return crypto.createHash('sha256').update(buf).digest('hex');
@@ -549,6 +549,65 @@ test('CLI end-to-end install bundles engine, sets image/video/preset, and uninst
         assert.equal(fs.existsSync(path.join(themeDir, 'current.css')), false);
 
         assert.equal(runCli(['uninstall', '--asar', asarPath, '--theme-dir', themeDir]), 0);
+        assert.equal(getAsarStatus(asarPath).patched, false);
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+});
+
+test('Self-contained engine repatch survives Antigravity app.asar updates while preserving config', () => {
+    const { spawnSync } = require('child_process');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agw-repatch-'));
+    try {
+        const asarPath = path.join(tmp, 'app.asar');
+        const themeDir = path.join(tmp, 'theme-data');
+        buildMockAsar(asarPath, {
+            'package.json': JSON.stringify({ name: 'antigravity', version: '2.40.0' }),
+            'dist/utils.js': 'void loadHubWindowUrl(win, url, { skipBootstrapMint });\n'
+        });
+
+        assert.equal(runCli(['install', 'ba-shiroko-dusk', '--asar', asarPath, '--theme-dir', themeDir, '--dim', '0.46']), 0);
+        assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'asar-patcher.js')), true);
+        assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'hook-body.js')), true);
+        assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'cli.js')), true);
+        if (process.platform === 'win32') {
+            assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'launch-antigravity.vbs')), true);
+            assert.equal(fs.existsSync(path.join(themeDir, 'engine', 'repatch-silent.vbs')), true);
+        }
+
+        // Simulate Antigravity auto-update replacing app.asar and clearing .stock backup
+        fs.rmSync(`${asarPath}.stock`, { force: true });
+        fs.rmSync(`${asarPath}.stock.meta.json`, { force: true });
+        buildMockAsar(asarPath, {
+            'package.json': JSON.stringify({ name: 'antigravity', version: '2.41.1' }),
+            'dist/utils.js': '// updated 2.41.1\nvoid loadHubWindowUrl(win, url, { skipBootstrapMint });\n'
+        });
+        assert.equal(getAsarStatus(asarPath).patched, false);
+
+        // Run the copied standalone engine/cli.js (independent of repo dir!)
+        const engineCli = path.join(themeDir, 'engine', 'cli.js');
+        const res = spawnSync(process.execPath, [engineCli, 'repatch', '--asar', asarPath, '--theme-dir', themeDir], { encoding: 'utf8' });
+        assert.equal(res.status, 0, res.stderr || res.stdout);
+        const stAfter = getAsarStatus(asarPath);
+        assert.equal(stAfter.patched, true);
+        assert.equal(stAfter.hasBackup, true);
+        assert.equal(stAfter.appVersion, '2.41.1');
+
+        // User config preserved untouched
+        const savedCfg = JSON.parse(fs.readFileSync(path.join(themeDir, 'config.json'), 'utf8'));
+        assert.equal(savedCfg.dimDark, 0.46);
+        assert.equal(savedCfg.wallpaperFile, 'media/presets/ba-shiroko-dusk.jpg');
+
+        // Second repatch is an instant no-op
+        const second = runRepatch(asarPath, themeDir, { quiet: true });
+        assert.equal(second.action, 'already-patched');
+
+        // Missing anchor on hypothetical future update exits gracefully in quiet mode
+        buildMockAsar(asarPath, {
+            'package.json': JSON.stringify({ name: 'antigravity', version: '9.9.9' }),
+            'dist/utils.js': '// completely different entry'
+        });
+        assert.equal(runCli(['repatch', '--asar', asarPath, '--theme-dir', themeDir, '--quiet']), 0);
         assert.equal(getAsarStatus(asarPath).patched, false);
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });

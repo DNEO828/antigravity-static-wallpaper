@@ -16,6 +16,7 @@ Built for smooth everyday coding without `backdrop-filter: blur()` lag, `:has()`
 - **1-Click Custom Media & Direct `Lưu` (Save)** — Pick any local image (`.jpg`/`.png`/`.webp`/`.avif`) or video (`.mp4`/`.webm`/`.mov`/`.mkv`, capped at `180s` / 3:00) via Electron's native file dialog, deduplicated by SHA-256 with automatic orphan cleanup.
 - **Readability & Typography Controls** — Bundled Noto Sans & Exo 2 fonts (Latin + Vietnamese), text contrast/shadow presets, chat reading scrim, sidebar/surface opacity sliders, and User Chat Bubble / Composer presets.
 - **Optional Seamless Boot Splash** — Single-video zero-flash Blue Archive startup screen (off by default, toggleable in Studio).
+- **Zero-Daemon Auto-Repatch After Updates** — Optional 1-click Windows shortcut (`Antigravity (Themed)`) + Windows logon hook that checks `app.asar` in ~5 ms and automatically re-applies your patch (~0.3 s) whenever Antigravity updates, with zero background processes and 0 MB idle RAM.
 - **Performance & Security Hardened**
   - Zero `backdrop-filter: blur()` and zero `:has()` selectors in generated CSS.
   - Lazy-loaded Studio bundle keeps startup injection slim (`< 60 KB`).
@@ -48,6 +49,21 @@ Reopen Antigravity and click the **MomoTalk icon** in the top-right toolbar:
 
 ---
 
+## Automatic Survival Across Antigravity Updates (Zero-Daemon Auto-Repatch)
+
+When Google Antigravity auto-updates, its updater replaces `resources/app.asar` with a fresh build (your saved wallpaper, presets, and `config.json` remain intact). To avoid running `install` manually after every update:
+
+### Windows (1-Click Setup, No Admin Required)
+Double-click **`enable-auto-repatch.bat`** (or run `node src/cli.js auto-repatch install`):
+- Creates **`Antigravity (Themed)`** shortcuts on Desktop and Start Menu (using the real Antigravity icon, zero black console flash). Pin it to your Taskbar and open Antigravity with it — if Antigravity updated, it silently re-patches `app.asar` in ~0.3 s before launching.
+- Adds a lightweight Startup hook (`Startup\AntigravityWallpaperAutoRepatch.lnk`) that silently re-patches after updates on Windows logon (runs once and exits — **0 background processes, 0 MB RAM**).
+- To disable later: `node src/cli.js auto-repatch uninstall`.
+
+### macOS / Linux
+Launch Antigravity via `node src/cli.js launch` (or bind it to a shell alias / desktop launcher).
+
+---
+
 ## Optional: Installing the 7 Blue Archive Live Video Presets
 
 To keep this Git repository lightweight (`~3 MB`), the 7 pre-packaged `.mp4` live wallpapers (`~348 MB` total) are distributed separately via **GitHub Releases**:
@@ -68,6 +84,9 @@ To keep this Git repository lightweight (`~3 MB`), the 7 pre-packaged `.mp4` liv
 node src/cli.js install [path-or-preset]   # Patch app.asar + deploy theme engine
 node src/cli.js set <path|preset|none>     # Apply an image, video, preset, or disable
 node src/cli.js config [options]           # Sync updated UI/presets/options to theme dir
+node src/cli.js repatch [--quiet]          # Re-patch app.asar if overwritten by an update
+node src/cli.js launch [args...]           # Auto-repatch (if needed) then launch Antigravity
+node src/cli.js auto-repatch <install|uninstall|status>  # Manage Windows auto-repatch shortcuts
 node src/cli.js status                     # Inspect patch & active mode status
 node src/cli.js verify                     # Validate CSS/JS syntax, budgets, and assets
 node src/cli.js presets                    # List all preset keys
